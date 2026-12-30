@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Prompt to Penthouse — R2U</title
+  ><link rel="icon" href="data:," />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #fff;
+      font:
+        14px Arial,
+        sans-serif;
+      background: linear-gradient(#659bb2, #fee0b9 48%, #ddaf87);
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    header,
+    footer,
+    nav {
+      position: fixed;
+      z-index: 1;
+    }
+    header {
+      top: 0;
+      padding: 4vh 4vw;
+      text-shadow: 0 2px 15px #21332988;
+      pointer-events: none;
+    }
+    small {
+      font: bold 11px monospace;
+      letter-spacing: 2px;
+    }
+    h1 {
+      font: normal clamp(33px, 4vw, 70px)/0.96 Georgia;
+      letter-spacing: -0.05em;
+      margin: 19px 0;
+    }
+    em {
+      color: #fff3dc;
+    }
+    nav {
+      top: 4vh;
+      right: 4vw;
+    }
+    button,
+    input {
+      color: inherit;
+      background: none;
+      border: none;
+      font: inherit;
+      min-height: 40px;
+      padding: 0 15px;
+      border-radius: 25px;
+    }
+    button {
+      cursor: pointer;
+    }
+    button:hover {
+      background: #ffffff33;
+    }
+    button.active,
+    form button {
+      background: #f6eddb;
+      color: #28322c;
+    }
+    nav,
+    section {
+      background: #112721dd;
+      backdrop-filter: blur(16px);
+      border: 1px solid #ffffff36;
+      padding: 5px;
+      border-radius: 30px;
+    }
+    footer {
+      bottom: 3vh;
+      width: min(620px, 94vw);
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+    }
+    section {
+      border-radius: 24px;
+      padding: 9px;
+    }
+    form {
+      display: flex;
+      background: #ffffff16;
+      border-radius: 28px;
+    }
+    input {
+      flex: 1;
+      min-width: 0;
+    }
+    input::placeholder {
+      color: #dfddd4;
+    }
+    output {
+      display: block;
+      padding: 4px 0 11px;
+      font: 12px monospace;
+      color: #f7d8a6;
+    }
+    aside {
+      font-size: 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+    }
+    aside button {
+      background: #172820d9;
+      min-height: 34px;
+      padding: 0 11px;
+    }
+    p {
+      font-size: 12px;
+      margin: 9px 0 2px;
+      color: #c4cfc8;
+    }
+    @media (max-width: 740px) {
+      nav {
+        top: 12px;
+        right: 3vw;
+        font-size: 12px;
+      }
+      nav button {
+        padding: 0 9px;
+        min-height: 34px;
+      }
+      header {
+        top: 15px;
+        padding: 10px 4vw;
+      }
+      small {
+        font-size: 9px;
+        letter-spacing: 1px;
+      }
+      h1 {
+        margin-top: 24px;
+      }
+      footer {
+        bottom: 12px;
+      }
+      aside button {
+        padding: 0 9px;
+      }
+      input {
+        font-size: 16px;
+        padding: 0 10px;
+      }
+      output {
+        font-size: 11px;
+      }
+    }
+    @media (max-height: 520px) {
+      aside,
+      p,
+      h1 {
+        display: none;
+      }
+      footer {
+        width: 55vw;
+      }
+    }
+  </style>
+  <body>
+    <header>
+      <small>R2U &nbsp; / &nbsp; SÃO PAULO</small>
+      <h1>Prompt to<br /><em>Penthouse</em></h1>
+    </header>
+    <nav>
+      <button id="outside" class="active">Tower</button
+      ><button id="inside">Penthouse</button><button id="deck">Terrace</button>
+    </nav>
+    <footer>
+      <aside>
+        <button>12 floors · Modern</button><button>Japandi + pool</button
+        ><button>Double height</button>
+      </aside>
+      <section>
+        <output aria-live="polite"></output>
+        <form>
+          <input
+            aria-label="Design brief"
+            placeholder="Try: 16 andares, piscina…"
+            maxlength="180"
+            required
+          /><button>Build ↗</button>
+        </form>
+        <p>Drag to look around · Scroll to zoom · PT / EN keywords</p>
+      </section>
+    </footer>
+    <script src="three.min.js"></script>
+    <script src="studio.js"></script>
+  </body>
+</html>
