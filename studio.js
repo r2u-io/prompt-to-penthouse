@@ -85,14 +85,6 @@ function painted(size, paint) {
   t.anisotropy = 4;
   return t;
 }
-const grain = painted(512, (c, N) => {
-  c.fillStyle = "#eee";
-  c.fillRect(0, 0, N, N);
-  for (let i = 0; i < 5800; i++) {
-    c.fillStyle = `rgba(38,20,10,${rand() * 0.16})`;
-    c.fillRect(rand() * N, rand() * N, rand() * 2, rand() * 180);
-  }
-});
 const texture = painted(512, (c, N) => {
   c.fillStyle = "#eee";
   c.fillRect(0, 0, N, N);
@@ -149,7 +141,20 @@ function finish(geometry, options) {
   geometry.surface = new T.MeshStandardMaterial(options);
   return geometry;
 }
-const timber = finish(cube.clone(), { map: grain, roughness: 0.48 }),
+function veneer(file, u, v) {
+  const map = load.load(file, () => (dirty = true));
+  map.wrapS = map.wrapT = T.RepeatWrapping;
+  map.repeat.set(u, v);
+  map.anisotropy = 8;
+  return finish(cube.clone(), {
+    map,
+    bumpMap: map,
+    bumpScale: 0.012,
+    roughness: 0.48,
+  });
+}
+const flooring = veneer("wood_floor_deck.webp", 4, 3),
+  timber = veneer("wood_table_001.webp", 1, 1),
   glass = finish(cube.clone(), {
     metalness: 0.78,
     roughness: 0.09,
@@ -264,8 +269,8 @@ function build() {
     L.position.y = i * 3.3;
     box(0, 0, 0, 22, 0.35, 17, stone);
     box(0, -0.24, 0, 21.8, 0.14, 16.8, wood);
-    box(0, -0.285, 8.29, 21.5, 0.034, 0.032, 0xffddb4, glow);
-    box(10.72, -0.285, 0, 0.026, 0.034, 16.3, 0xffddb4, glow);
+    box(0, -0.318, 8.29, 21.5, 0.034, 0.032, 0xffddb4, glow);
+    box(10.72, -0.318, 0, 0.026, 0.034, 16.3, 0xffddb4, glow);
     if (!last) {
       box(0, H / 2, 0, 17, H, 11, 0xb0bec4, glass);
       for (let j = -8; j <= 8; j += 2) {
@@ -299,8 +304,44 @@ function build() {
       for (let j = -9; j <= 9; j += 3) box(j, H / 2, 3, 0.11, H, 0.11, ink);
       for (let k = 0; k < 30; k++)
         box(9, H / 2, -7 + k * 0.32, 0.4, H, 0.12, wood, cube, -0.45);
-      for (let j = -35; j <= 35; j++)
-        box(j * 0.25, 0.19, -2, 0.246, 0.04, 9.95, j % 3 ? 0xba9069 : 0xad835e);
+      box(0, 0.19, -2, 17.8, 0.04, 9.95, jap ? 0xe9c497 : 0xb98460, flooring);
+      // Deck daybeds and rolled towels
+      for (let x of [-7.25, -5.7]) {
+        box(x, 0.32, 5.08, 1.14, 0.28, 2.52, wood);
+        box(x, 0.55, 5.08, 1.13, 0.2, 2.5, stone, soft);
+        box(x, 0.75, 4.22, 0.93, 0.21, 0.51, 0xe9decd, soft);
+        box(x, 0.69, 5.69, 1.14, 0.08, 0.51, 0x405e60, soft);
+      }
+      // Low asymmetric pottery and a stack of books
+      for (let i = 0; i < 3; i++)
+        box(
+          -2.51,
+          0.716 + i * 0.054,
+          0.49,
+          0.42,
+          0.05,
+          0.31,
+          [ink, 0xe1caba, wood][i],
+          cube,
+          i * 0.19,
+        );
+      for (let j of [3, 5])
+        for (let k of [-1.46, -0.54]) {
+          box(j, 1.083, k, 0.43, 0.024, 0.43, ink, disc);
+          box(j, 1.102, k, 0.36, 0.025, 0.36, stone, disc);
+          box(j + 0.28, 1.08, k, 0.03, 0.02, 0.28, 0xc0ad94);
+        }
+      for (let j of [-7.8, 7.8])
+        for (let k = 0; k < 23; k++)
+          box(
+            j + k * 0.052 - 0.55,
+            H / 2,
+            2.71 + Math.sin(k * 1.6) * 0.06,
+            0.062,
+            H - 0.3,
+            0.07,
+            k % 3 ? 0xc1aa91 : 0xe9daca,
+          );
       box(-2, 0.23, 0, 6, 0.05, 4, 0xe0cdb1);
       box(-2, 0.34, -1.62, 4.52, 0.17, 1.15, ink, soft);
       for (let j of [-3.5, -2, -0.5]) {
@@ -406,22 +447,32 @@ function build() {
   $("output").textContent =
     `${n} floors · ${style} · ${h} m ceiling${pool ? " · Pool" : ""}`;
 }
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+let startFov = 45,
+  startRotation = new T.Quaternion(),
+  lastFrame = 0,
+  aimYaw = 0.62,
+  aimPitch = 0.08,
+  aimZoom = 1;
 let mode = "outside",
   yaw = 0.62,
   pitch = 0.08,
   zoom = 1,
   from,
-  look = v(0, 15, 0),
-  previous,
   fly = -5000;
 function view(id) {
+  startFov = camera.fov;
+  startRotation.copy(camera.quaternion);
   from = camera.position.clone();
-  previous = look.clone();
+
   fly = performance.now();
   mode = id;
   yaw = id === "outside" ? 0.62 : id === "inside" ? 0.9 : 0.4;
   pitch = id === "outside" ? 0.08 : id === "inside" ? -0.07 : 0.32;
   zoom = 1;
+  aimYaw = yaw;
+  aimPitch = pitch;
+  aimZoom = zoom;
   document
     .querySelectorAll("nav button")
     .forEach((b) => b.classList.toggle("active", b.id === id));
@@ -447,6 +498,8 @@ function apply(text) {
   if (/pool|piscina/.test(s))
     pool = !/(sem|no|without|remove) (a )?(pool|piscina)/.test(s);
   build();
+  if (!m) started -= 3000;
+  renderer.shadowMap.needsUpdate = true;
   view(m ? "outside" : mode);
 }
 $("form").onsubmit = (e) => {
@@ -466,9 +519,9 @@ canvas.onpointerdown = (e) => {
 };
 canvas.onpointermove = (e) => {
   if (!drag) return;
-  yaw -= (e.clientX - drag.clientX) * 0.008;
-  pitch = T.MathUtils.clamp(
-    pitch + (e.clientY - drag.clientY) * 0.006,
+  aimYaw -= (e.clientX - drag.clientX) * 0.008;
+  aimPitch = T.MathUtils.clamp(
+    aimPitch + (e.clientY - drag.clientY) * 0.006,
     mode === "inside" ? -0.85 : 0.04,
     1.36,
   );
@@ -476,7 +529,11 @@ canvas.onpointermove = (e) => {
 };
 canvas.onpointerup = canvas.onpointercancel = () => (drag = null);
 canvas.onwheel = (e) =>
-  (zoom = T.MathUtils.clamp(zoom * Math.exp(e.deltaY * 0.001), 0.53, 1.6));
+  (aimZoom = T.MathUtils.clamp(
+    aimZoom * Math.exp(e.deltaY * 0.001),
+    0.53,
+    1.6,
+  ));
 function resize() {
   camera.aspect = innerWidth / innerHeight;
   renderer.setPixelRatio(Math.min(1.6, devicePixelRatio));
@@ -489,11 +546,26 @@ let dirty = true,
   settled = false;
 for (let event of ["pointermove", "wheel", "resize", "click", "keydown"])
   window.addEventListener(event, () => (dirty = true));
-function render(now) {
+renderer.shadowMap.autoUpdate = false;
+let previousAge = -1;
+function draw(now) {
+  const damping = reduced.matches
+    ? 1
+    : 1 - Math.exp(-Math.max(0, now - lastFrame) / 85);
+  lastFrame = now;
+  const active =
+    Math.abs(yaw - aimYaw) +
+      Math.abs(pitch - aimPitch) +
+      Math.abs(zoom - aimZoom) >
+    0.00008;
+  yaw += (aimYaw - yaw) * damping;
+  pitch += (aimPitch - pitch) * damping;
+  zoom += (aimZoom - zoom) * damping;
   let age = (now - started) / 1000,
-    t = T.MathUtils.smoothstep(now - fly, 0, 1700),
+    t = reduced.matches ? 1 : T.MathUtils.smootherstep(now - fly, 0, 1900),
     interior = mode === "inside",
     wide = Math.max(1, 0.78 / camera.aspect);
+  if (reduced.matches) age = 3;
   let direction = v(
     Math.sin(yaw) * Math.cos(pitch),
     Math.sin(pitch),
@@ -512,28 +584,52 @@ function render(now) {
     pos = v(-6.65, roofY + 1.64, -3.58);
     target = pos.clone().addScaledVector(direction, 6);
   }
-  if (t < 1) {
-    pos.lerp(from, 1 - t);
-    target.lerp(previous, 1 - t);
-  }
   camera.position.copy(pos);
+  camera.lookAt(target);
+  if (t < 1) {
+    const endRotation = camera.quaternion.clone();
+    camera.quaternion.copy(startRotation).slerp(endRotation, t);
+    camera.position.lerpVectors(from, pos, t);
+    if (interior || from.z < 0) {
+      const arc = 4 * t * (1 - t);
+      camera.position.y += arc * Math.max(2, roofY + 2 - (pos.y + from.y) / 2);
+      camera.position.z += arc * 5;
+    }
+  }
   scene.fog.density = 0.0007;
-  look.copy(target);
-  camera.lookAt(look);
-  camera.fov = interior ? Math.min(96, 63 * zoom) : 45;
+  camera.fov = T.MathUtils.lerp(
+    startFov,
+    interior ? Math.min(96, 63 * zoom) : 45,
+    t,
+  );
   camera.updateProjectionMatrix();
   tower.children.forEach(
     (g, i) =>
       (g.scale.y = Math.max(
         0.001,
-        T.MathUtils.smoothstep(age - (i / n) * 0.88, 0, 0.46),
+        T.MathUtils.smootherstep(age - (i / n) * 0.72, 0, 0.65),
       )),
   );
-  if (dirty || age < 2 || t < 1 || !settled) {
+  if (dirty || active || age < 2 || t < 1 || !settled) {
+    renderer.shadowMap.needsUpdate ||=
+      age < 1.5 ||
+      previousAge < 1.5 ||
+      previousAge > age ||
+      (dirty && reduced.matches);
+    previousAge = age;
+    const ratio = Math.min(
+      devicePixelRatio,
+      active || t < 1 || age < 1.4 ? 0.85 : 1.75,
+    );
+    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
+    ripple.offset.set(now * 0.000016, now * 0.00001);
     renderer.render(scene, camera);
     dirty = false;
-    settled = t === 1 && age >= 2;
+    settled = !active && t === 1 && age >= 2;
   }
+}
+function render(now) {
+  draw(now);
   requestAnimationFrame(render);
 }
 requestAnimationFrame(render);

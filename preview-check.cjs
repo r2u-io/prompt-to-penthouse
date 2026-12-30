@@ -19,7 +19,31 @@ const assert = require("node:assert");
       await p.evaluate(() => !!scene.environment?.image && !!scene.background),
       "photographic environment lighting",
     );
+    assert.match(await p.getAttribute("input", "placeholder"), /floors/);
+    assert(
+      await p.evaluate(() =>
+        tower.children
+          .at(-1)
+          .children.some((m) =>
+            m.material?.map?.image?.src?.includes("wood_floor_deck"),
+          ),
+      ),
+      "wood deck texture",
+    );
     await p.screenshot({ path: "tower.jpg" });
+    const motion = await p.evaluate(() => {
+      const start = camera.fov;
+      document.querySelector("#inside").click();
+      draw(fly + 50);
+      let first = camera.fov;
+      draw(fly + 850);
+      return [start, first, camera.fov];
+    });
+    console.log("FOV", motion);
+    assert(
+      motion[1] - motion[0] < 1 && motion[2] > motion[1] && motion[2] < 63,
+    );
+    await p.waitForTimeout(2100);
     await p.click("#deck");
     await p.waitForTimeout(2400);
     await p.screenshot({ path: "deck.jpg" });
