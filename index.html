@@ -171,10 +171,35 @@
         width: 55vw;
       }
     }
+    body:after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at 50% 43%, transparent 42%, #0a14284a 100%),
+        linear-gradient(115deg, #05132366, transparent 35%);
+    }
+    nav,
+    section,
+    aside button {
+      background: #121819db;
+    }
+    section {
+      border-radius: 18px;
+    }
+    h1 {
+      font-family: Georgia, serif;
+    }
+    @media (max-width: 740px) {
+      h1 {
+        display: none;
+      }
+    }
   </style>
   <body>
     <header>
-      <small>R2U &nbsp; / &nbsp; SÃO PAULO</small>
+      <small>R2U &nbsp; / &nbsp; ATELIER 01</small>
       <h1>Prompt to<br /><em>Penthouse</em></h1>
     </header>
     <nav>
@@ -200,6 +225,6 @@
       </section>
     </footer>
     <script src="three.min.js"></script>
-    <script src="studio.js"></script>
+    <script src="studio.js?v=2"></script>
   </body>
 </html>
